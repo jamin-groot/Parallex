@@ -1,0 +1,14 @@
+{
+  "name": "parallax",
+  "private": true,
+  "packageManager": "npm@10",
+  "engines": { "node": ">=20.9.0" },
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "npm run dev -w @parallax/web",
+    "build": "npm run build -w @parallax/web",
+    "lint": "npm run lint -w @parallax/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  }
+}

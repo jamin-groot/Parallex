@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+*.tsbuildinfo
+.env*
+public/vendor
+.next-build
+.data
+.test-build
+
+# Third-party watermarked video frames: internal review only (ADR 0001)
+docs/reference-frames/

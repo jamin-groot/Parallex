@@ -1,0 +1,36 @@
+{
+  "name": "@parallax/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "predev": "node scripts/copy-vendor.mjs",
+    "dev": "next dev -p 3100",
+    "prebuild": "node scripts/copy-vendor.mjs",
+    "build": "next build",
+    "start": "next start -p 3100",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "rm -rf .test-build && tsc -p tsconfig.test.json && node --test .test-build/tests/"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.17.0",
+    "@parallax/fixtures": "*",
+    "@parallax/ui": "*",
+    "@react-three/fiber": "9.8.2",
+    "maplibre-gl": "6.20.0",
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
+    "eslint": "^9.39.0",
+    "eslint-config-next": "16.5.0",
+    "typescript": "5.9.3"
+  }
+}
