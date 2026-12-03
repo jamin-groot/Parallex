@@ -12,6 +12,7 @@ export function Rail({ org }: { org: string }) {
   const path = usePathname();
   const items: NavItem[] = [
     { key: "workspace", label: "Map", icon: "map", href: `/org/${org}/workspace` },
+    { key: "operations", label: "Operations", icon: "radar", href: `/org/${org}/operations` },
     { key: "aircraft", label: "Aircraft", icon: "fleet", href: `/org/${org}/aircraft` },
     { key: "surveys", label: "Surveys", icon: "survey", href: `/org/${org}/surveys` },
     { key: "engineering", label: "Engineering", icon: "doc", href: `/org/${org}/engineering` },

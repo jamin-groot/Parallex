@@ -66,6 +66,8 @@ export interface Db {
   apiKeys: ApiKey[];
   audit: AuditEvent[];
   answers?: SavedAnswer[];
+  /** Operator responses in the simulated operations scenario (ADR 0004). */
+  ops?: import("./ops").OpsCommand[];
   /** Idempotency keys of applied create requests (retry-safe forms). */
   idem?: string[];
 }

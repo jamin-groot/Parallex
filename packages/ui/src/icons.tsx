@@ -7,7 +7,7 @@ export type IconName =
   | "chevron-down" | "chevron-right" | "chevrons-right" | "battery" | "signal" | "clock" | "warning"
   | "health" | "eye" | "zoom-in" | "zoom-out" | "locate" | "layers" | "refresh" | "camera"
   | "shield" | "cube" | "schematic" | "cursor" | "menu" | "play" | "pin" | "wind" | "calendar"
-  | "doc" | "ring" | "square" | "dash" | "motor" | "close" | "search" | "check";
+  | "doc" | "ring" | "square" | "dash" | "motor" | "close" | "search" | "check" | "pause" | "radar";
 
 const paths: Record<IconName, ReactNode> = {
   map: <><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z" /><path d="M9 4v13.5M15 6.5V20" /></>,
@@ -46,6 +46,8 @@ const paths: Record<IconName, ReactNode> = {
   cursor: <><path d="m4 4 6.5 16 2.3-6.7L19.5 11z" /><path d="m13 13 6 6" /></>,
   menu: <path d="M4 6.5h16M4 12h16M4 17.5h16" />,
   play: <path d="M7 5v14l11-7z" fill="currentColor" stroke="none" />,
+  pause: <><rect x="6.5" y="5" width="3.6" height="14" rx="1" fill="currentColor" stroke="none" /><rect x="13.9" y="5" width="3.6" height="14" rx="1" fill="currentColor" stroke="none" /></>,
+  radar: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><path d="M12 12 18 6" /><circle cx="12" cy="12" r="1" fill="currentColor" /></>,
   pin: <><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" /></>,
   wind: <><path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h7" /></>,
   calendar: <><rect x="3.5" y="5" width="17" height="15.5" rx="1.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>,

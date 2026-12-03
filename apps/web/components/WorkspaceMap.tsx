@@ -11,8 +11,8 @@ import type { StudyArea } from "@parallax/fixtures";
  * consumes authorized layers + selection, emits ready / viewport / failure events, owns disposal.
  */
 
-const USGS_IMAGERY = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}";
-const style: StyleSpecification = {
+export const USGS_IMAGERY = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}";
+export const baseStyle: StyleSpecification = {
   version: 8,
   sources: {
     imagery: {
@@ -55,7 +55,7 @@ interface Frame {
 }
 
 const toneOf = (a: StudyArea): RingTone => (a.state === "review" ? "orange" : a.state === "published" ? "green" : "teal");
-const metersPerPixel = (lat: number, zoom: number) => (156543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
+export const metersPerPixel = (lat: number, zoom: number) => (156543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
 
 export function WorkspaceMap({ areas, links, selectedArea, visibility, home, padding, onSelectArea, onOpenArea, onViewport, onReady, onBasemapError }: Props) {
   const el = useRef<HTMLDivElement>(null);
@@ -109,7 +109,7 @@ export function WorkspaceMap({ areas, links, selectedArea, visibility, home, pad
       try {
         map = new ml.Map({
           container: el.current,
-          style,
+          style: baseStyle,
           center: home.center,
           zoom: home.zoom,
           attributionControl: { compact: false },

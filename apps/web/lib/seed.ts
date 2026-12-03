@@ -153,6 +153,7 @@ export function seed(): Db {
       },
     ],
     answers: [],
+    ops: [],
     apiKeys: [
       { id: "key_1", tenantId: "org_nw", name: "Hangar sync connector", prefix: "pxk_7Q2m", hash: "sha256:9c1e…", scopes: ["records:read", "aircraft:read"], createdAt: "2026-08-01T00:00:00Z", expiresAt: "2027-02-01T00:00:00Z" },
     ],

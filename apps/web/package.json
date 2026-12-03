@@ -17,6 +17,7 @@
     "@parallax/fixtures": "*",
     "@parallax/ui": "*",
     "@react-three/fiber": "9.8.2",
+    "3d-tiles-renderer": "0.5.4",
     "maplibre-gl": "6.20.0",
     "next": "16.5.0",
     "react": "19.3.1",

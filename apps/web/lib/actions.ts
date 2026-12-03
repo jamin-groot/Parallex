@@ -12,6 +12,8 @@ import type { Db, Privilege, User } from "./types";
 import { answer } from "./assistant";
 import { buildCorpus, pinFor, visibleAnswer } from "./evidence";
 import { cleanScope, fleetFacts, scopeQuery } from "./assistantScope";
+import { COMMAND_LABEL, MISSIONS, commandBlock, tPlus, type CommandKind } from "./ops";
+import { dispatchBlocks } from "./opsServer";
 
 /**
  * Every mutation goes through `run`: resolve tenant from the route, resolve the acting member of that tenant,
@@ -430,5 +432,33 @@ export async function assistantToReport(fd: FormData) {
     });
     a.draftedTo = r.id;
     return { object: `${r.title} draft`, detail: `from answer ${a.id}`, msg: "Added to the report draft. Review it there; publishing stays with you.", to: `/org/${c.slug}/reports/${r.id}` };
+  });
+}
+
+/* ---------- Simulated operations (ADR 0004): responses to the operator's own simulated flights ---------- */
+const KINDS: CommandKind[] = ["hold", "resume", "reroute", "land"];
+
+export async function opsCommand(fd: FormData) {
+  return run(fd, "update", "ops.command", (db, c) => {
+    const flightId = str(fd, "flight");
+    const kind = str(fd, "kind") as CommandKind;
+    const atS = Math.round(Number(str(fd, "t")));
+    if (!KINDS.includes(kind)) throw new RuleError("Unknown response");
+    const m = MISSIONS.find((x) => x.id === flightId);
+    if (!m) throw new RuleError("Not found");
+    const mine = (db.ops ??= []).filter((x) => x.tenantId === c.tenantId);
+    if (!claim(db, c)) return { object: flightId, msg: `${COMMAND_LABEL[kind]} for ${flightId} was already recorded`, detail: "duplicate submission ignored" };
+    const why = commandBlock(m, mine, kind, atS, dispatchBlocks(c.tenantId)[flightId]);
+    if (why) throw new RuleError(why);
+    db.ops.push({ id: uid("op"), tenantId: c.tenantId, flightId, kind, atS, by: c.user.id, at: new Date().toISOString() });
+    return { object: flightId, msg: `${COMMAND_LABEL[kind]} sent to ${flightId} at ${tPlus(atS)} (simulation)`, detail: `${kind} at ${tPlus(atS)}` };
+  });
+}
+
+export async function opsRestart(fd: FormData) {
+  return run(fd, "update", "ops.restart", (db, c) => {
+    const n = (db.ops ?? []).filter((x) => x.tenantId === c.tenantId).length;
+    db.ops = (db.ops ?? []).filter((x) => x.tenantId !== c.tenantId);
+    return { object: "scenario", msg: "Scenario restarted", detail: `${n} responses cleared` };
   });
 }

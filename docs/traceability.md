@@ -29,6 +29,16 @@ Status as of 3 December 2026.
 | V06 Accessibility | Partial | Labeled form controls, status and alert live regions on outcomes, keyboard swipe range with `aria-valuetext`, tables with captions, `aria-current` on tabs and revisions. No screen-reader run yet |
 | V08 Design review | Partial | Modules reuse the video-derived panels, row tiles, outline tabs, status dots and chips ([ADR 0001](decisions/0001-visual-reference-evidence.md)) |
 
+## Addendum: simulated operations (ADR 0004)
+
+| Item | Status | Evidence | Missing |
+|---|---|---|---|
+| OPS-1 Live operations map | Done | `/operations`: simulated tracks, planned and diverted routes, 60 s look-ahead, restriction rings, separation lines, play, pause, 1×/4×/10× speed and scrubbing | Scenario authoring |
+| OPS-2 Deconfliction alerts | Done | Separation, restriction entry and battery-reserve alerts, predicted up to 60 s ahead, each with suggested safe responses | Weather and wind limits |
+| OPS-3 Operator responses | Done | Hold, resume, reroute and return to base as audited server actions, checked against the simulated state; viewers watch only | Responses are not saved as safety occurrences |
+| OPS-5 3D view | Partial | 2D/3D switch. With no key, USGS imagery on public elevation, with flights, routes, look-ahead lines, conflicts and restriction volumes at altitude; orbit and zoom work. With a key, Google Photorealistic 3D Tiles with tile attribution; an invalid key falls back to public terrain ([ADR 0005](decisions/0005-3d-operations-view.md)) | Google tiles not seen with a valid key; overlay alignment on them not checked |
+| OPS-4 Airworthiness gate | Done | Flights whose aircraft has an expired certificate, an overdue inspection or is out of service are grounded (PX-1021) | — |
+
 ## Tests
 
 `npm test` runs:
@@ -36,3 +46,5 @@ Status as of 3 December 2026.
 - the token contrast pairs (`packages/ui`),
 - 12 domain tests (`apps/web/tests/domain.test.ts`): record and revision state machines, self-review block, required return reason, idempotent repeats, import phases and quarantine, Vincenty reference line, DST-aware schedules, and tenant tags on every seeded row.
 - 9 assistant tests (`apps/web/tests/assistant.test.ts`): the corpus is approved-only and tenant-isolated, a conflict cites both sources, a precise torque citation, the insufficient state, clarify then a scoped answer that does not cite other aircraft, an injection that leaks nothing and writes nothing, saved answers withheld after deletion, for another member or after deactivation, revision pins, scope boost.
+- 6 operations tests (`apps/web/tests/ops.test.ts`): the airworthiness gate, determinism, a restriction predicted before entry and cleared by the diversion, hold and resume, a conflict and low battery cleared by returning the weaker flight, and server-side validation of responses.
+- 5 terrain tests (`apps/web/tests/terrain.test.ts`): Terrarium decoding with sea-surface clamping, tile maths, the scene axes and round trip, bilinear sampling, and route densifying.

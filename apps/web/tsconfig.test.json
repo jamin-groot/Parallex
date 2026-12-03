@@ -16,6 +16,8 @@
   },
   "files": [
     "tests/domain.test.ts",
-    "tests/assistant.test.ts"
+    "tests/assistant.test.ts",
+    "tests/ops.test.ts",
+    "tests/terrain.test.ts"
   ]
 }
