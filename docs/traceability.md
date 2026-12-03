@@ -9,7 +9,7 @@ Status as of 3 December 2026.
 | ID | Status | Evidence | Outstanding |
 |---|---|---|---|
 | P01 Global workspace | Partial | `components/Workspace.tsx` and `WorkspaceMap.tsx`: MapLibre with USGS imagery, study-area rings, layer toggles, URL-shareable selection | Saved views, globe (Cesium), clustering |
-| P02 Registry and fleets | Partial | `/aircraft` registry, fleet list, asset cards | CRUD, import, archive, persistence |
+| P02 Registry and fleets | Partial | `/aircraft`: register, edit (status, base, hours that only go up, inspection and certificate dates) and CSV import (all-or-nothing, registered aircraft skipped), all audited and permission-checked on the server. Status is derived from lifecycle and dates. The registry is stored per tenant and used by every module ([ADR 0007](decisions/0007-registry-and-placeholders.md)) | Archive, fleets as groups, model catalogue editing |
 | P03 Digital twin | Partial | `TwinViewer.tsx`: picking, named views, isolate, keyboard orbit, WebGL fallback | GLB manifests, section plane, exploded view |
 | P04 Survey ingest | Partial | `/surveys`: create import with license and CRS; phase stepper derived from time; unknown CRS quarantines until an EPSG code is reviewed; checksum mismatch fails; failed derivative retries; cancel; publish creates an immutable dataset version and supersedes the prior one; catalog table | Real multipart upload and resume, STAC and 3D Tiles, background workers |
 | P05 Spatial analysis | Partial | `/surveys/{project}`: keyboard swipe between USGS topographic and orthoimagery; click or type two points; server recomputes the Vincenty WGS 84 length and stores inputs, method, ellipsoid and uncertainty. Unit-tested against the Vincenty 1975 reference line (±1 cm) | Area, elevation profile, raster difference, vertical-datum compatibility check, GeoJSON export |
@@ -25,7 +25,7 @@ Status as of 3 December 2026.
 
 | Gate | Status | Evidence |
 |---|---|---|
-| V01 Frame | Partial | Module pages checked at 1600×1200; responsive rules at 1280 and 1000 px are not screenshot-verified |
+| V01 Frame | Partial | All 17 pages measured at 1440, 1180, 820 and 390 px for overflow, clipping and overlapping panels; Map, Operations, Aircraft, twin and Surveys also checked visually ([ADR 0006](decisions/0006-compact-density.md)). Not yet checked on real devices or in Safari and Firefox |
 | V06 Accessibility | Partial | Labeled form controls, status and alert live regions on outcomes, keyboard swipe range with `aria-valuetext`, tables with captions, `aria-current` on tabs and revisions. No screen-reader run yet |
 | V08 Design review | Partial | Modules reuse the video-derived panels, row tiles, outline tabs, status dots and chips ([ADR 0001](decisions/0001-visual-reference-evidence.md)) |
 
@@ -39,6 +39,15 @@ Status as of 3 December 2026.
 | OPS-5 3D view | Partial | 2D/3D switch. With no key, USGS imagery on public elevation, with flights, routes, look-ahead lines, conflicts and restriction volumes at altitude; orbit and zoom work. With a key, Google Photorealistic 3D Tiles with tile attribution; an invalid key falls back to public terrain ([ADR 0005](decisions/0005-3d-operations-view.md)) | Google tiles not seen with a valid key; overlay alignment on them not checked |
 | OPS-4 Airworthiness gate | Done | Flights whose aircraft has an expired certificate, an overdue inspection or is out of service are grounded (PX-1021) | — |
 
+## Addendum: no placeholder controls (ADR 0007)
+
+| Item | Status | Evidence | Missing |
+|---|---|---|---|
+| Save comparison | Done | Map preview saves two acquisitions, the point's elevation and slope (read from public elevation tiles), a note, author and time; listed in the preview and on the survey project | Raster difference between the two acquisitions |
+| Background jobs | Done | Top-bar list of the organization's survey imports with phase, badge count and links; tenant-scoped endpoint | Other job kinds (report deliveries) |
+| Workspace settings | Done | Gear opens Admin | — |
+| Twin navigation | Done | Menu button returns to the registry | — |
+
 ## Tests
 
 `npm test` runs:
@@ -47,4 +56,5 @@ Status as of 3 December 2026.
 - 12 domain tests (`apps/web/tests/domain.test.ts`): record and revision state machines, self-review block, required return reason, idempotent repeats, import phases and quarantine, Vincenty reference line, DST-aware schedules, and tenant tags on every seeded row.
 - 9 assistant tests (`apps/web/tests/assistant.test.ts`): the corpus is approved-only and tenant-isolated, a conflict cites both sources, a precise torque citation, the insufficient state, clarify then a scoped answer that does not cite other aircraft, an injection that leaks nothing and writes nothing, saved answers withheld after deletion, for another member or after deactivation, revision pins, scope boost.
 - 6 operations tests (`apps/web/tests/ops.test.ts`): the airworthiness gate, determinism, a restriction predicted before entry and cleared by the diversion, hold and resume, a conflict and low battery cleared by returning the weaker flight, and server-side validation of responses.
+- 5 registry tests (`apps/web/tests/fleet.test.ts`): ID and model normalization, duplicate and bad-input rejection, status from lifecycle and dates, hours that only go up and final retirement, and the all-or-nothing import that skips registered aircraft.
 - 5 terrain tests (`apps/web/tests/terrain.test.ts`): Terrarium decoding with sea-surface clamping, tile maths, the scene axes and round trip, bilinear sampling, and route densifying.

@@ -11,6 +11,7 @@ import {
 } from "@/lib/ops";
 import { OpsMap, type OpsMapHandle, type View } from "./OpsMap";
 import { TopBar, TopBarItem } from "./Shell";
+import { useNarrow } from "./useNarrow";
 
 const Ops3D = dynamic(() => import("./Ops3D"), { ssr: false, loading: () => <div className="ops3d ops3d--loading" role="status">Loading 3D view…</div> });
 
@@ -46,6 +47,7 @@ export function OpsConsole({ org, commands, blocks, people, actor, initial, flas
   const [dismissed, setDismissed] = useState<string | null>(null);
   const msg = flash.error ?? flash.ok;
   const map = useRef<OpsMapHandle | null>(null);
+  const narrow = useNarrow();
   const [view, setView] = useState<"2d" | "3d">(initial.view);
   const [ground, setGround] = useState<{ ground: string; error?: string }>({ ground: "loading" });
   const onStatus = useCallback((s: { ground: string; error?: string }) => setGround(s), []);
@@ -95,7 +97,7 @@ export function OpsConsole({ org, commands, blocks, people, actor, initial, flas
       {view === "2d" ? (
         <OpsMap
           home={HOME}
-          padding={{ top: 100, left: 470, right: 470, bottom: 90 }}
+          padding={narrow ? { top: 50, left: 40, right: 60, bottom: 30 } : { top: 80, left: 406, right: 374, bottom: 90 }}
           onReady={(h) => (map.current = h)}
           onBearing={setBearing}
           label="Simulated operations map. Flights, alerts and airspace are also listed in the side panels."

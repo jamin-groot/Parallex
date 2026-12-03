@@ -1,10 +1,10 @@
-import { aircraftFor } from "@parallax/fixtures";
+import { fleetOf } from "./fleet";
 import { isOverdue } from "./domain";
 import type { Db } from "./types";
 
 /** Analytics are computed from the tenant-scoped store at request time (P09); nothing is cached across tenants. */
 export function computeMetrics(db: Db, tenantId: string, now = new Date()) {
-  const fleet = aircraftFor(tenantId);
+  const fleet = fleetOf(db, tenantId);
   const recs = db.records;
   const byStatus = (["draft", "submitted", "returned", "accepted", "closed"] as const).map((s) => ({ status: s, n: recs.filter((r) => r.status === s).length }));
   const perAircraft = fleet.map((a) => {

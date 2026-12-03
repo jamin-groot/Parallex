@@ -4,7 +4,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { findAircraft, findOrg } from "@parallax/fixtures";
+import { findOrg, modelRevisions, studyAreasFor } from "@parallax/fixtures";
+import { editAircraft, findInFleet, newAircraft, parseFleetCsv } from "./fleet";
 import { mutate, read, resetStore, uid } from "./db";
 import { actor, can } from "./session";
 import { EPSG, RuleError, diffPages, docTransition, importPhase, keyPrefix, recordTransition, validLonLat, vincenty, type RecordAction } from "./domain";
@@ -171,7 +172,7 @@ export async function recordCreate(fd: FormData) {
     const kind = str(fd, "kind") as "inspection" | "service" | "safety";
     if (!["inspection", "service", "safety"].includes(kind)) throw new RuleError("Choose a record type.");
     const assetId = str(fd, "asset");
-    if (!findAircraft(c.tenantId, assetId)) throw new RuleError("Choose an aircraft in this organization.");
+    if (!findInFleet(db, c.tenantId, assetId) || findInFleet(db, c.tenantId, assetId)?.status === "retired") throw new RuleError("Choose an aircraft in this organization.");
     const title = str(fd, "title"), due = str(fd, "due");
     if (title.length < 3) throw new RuleError("Give the record a title.");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(due)) throw new RuleError("Enter a due date.");
@@ -397,7 +398,7 @@ export async function assistantAsk(fd: FormData) {
   if (question.length < 3) redirect(withMsg(`${base}?${new URLSearchParams(raw as Record<string, string>)}`, "error", "Type a question first."));
   const db = await read();
   const { scope, label } = cleanScope(raw, db, c.tenantId);
-  const fleet = fleetFacts(c.tenantId);
+  const fleet = fleetFacts(db, c.tenantId);
   // Permission filter happens here, from the member's own roles, before anything reaches the model.
   const corpus = buildCorpus(db, c.user, fleet, c.slug);
   const out = await answer(corpus, question, scope, label, fleet);
@@ -419,7 +420,7 @@ export async function assistantToReport(fd: FormData) {
     const a = (db.answers ?? []).find((x) => x.id === str(fd, "answer") && x.tenantId === c.tenantId && x.userId === c.user.id);
     if (!a) throw new RuleError("Not found");
     const r = own(db.reports, c, str(fd, "report"));
-    const corpus = buildCorpus(db, c.user, fleetFacts(c.tenantId), c.slug);
+    const corpus = buildCorpus(db, c.user, fleetFacts(db, c.tenantId), c.slug);
     if ("withheld" in visibleAnswer(a, c.user, corpus)) throw new RuleError("A source this answer relied on is no longer available to you, so it cannot be drafted into a report.");
     if (a.state === "insufficient" || a.state === "clarify" || !a.citations.length) throw new RuleError("Only answers backed by citations can be drafted into a report.");
     if (a.draftedTo === r.id) return { object: r.title, msg: "Already added to that report's draft", to: `/org/${c.slug}/reports/${r.id}` };
@@ -448,7 +449,7 @@ export async function opsCommand(fd: FormData) {
     if (!m) throw new RuleError("Not found");
     const mine = (db.ops ??= []).filter((x) => x.tenantId === c.tenantId);
     if (!claim(db, c)) return { object: flightId, msg: `${COMMAND_LABEL[kind]} for ${flightId} was already recorded`, detail: "duplicate submission ignored" };
-    const why = commandBlock(m, mine, kind, atS, dispatchBlocks(c.tenantId)[flightId]);
+    const why = commandBlock(m, mine, kind, atS, dispatchBlocks(db, c.tenantId)[flightId]);
     if (why) throw new RuleError(why);
     db.ops.push({ id: uid("op"), tenantId: c.tenantId, flightId, kind, atS, by: c.user.id, at: new Date().toISOString() });
     return { object: flightId, msg: `${COMMAND_LABEL[kind]} sent to ${flightId} at ${tPlus(atS)} (simulation)`, detail: `${kind} at ${tPlus(atS)}` };
@@ -460,5 +461,63 @@ export async function opsRestart(fd: FormData) {
     const n = (db.ops ?? []).filter((x) => x.tenantId === c.tenantId).length;
     db.ops = (db.ops ?? []).filter((x) => x.tenantId !== c.tenantId);
     return { object: "scenario", msg: "Scenario restarted", detail: `${n} responses cleared` };
+  });
+}
+
+/* ---------------- Aircraft registry (ADR 0007) ---------------- */
+const today = () => new Date().toISOString().slice(0, 10);
+const fleetCtx = (db: Db, c: Ctx) => ({ tenantId: c.tenantId, models: modelRevisions, taken: new Set((db.aircraft ?? []).filter((a) => a.tenantId === c.tenantId).map((a) => a.assetId)), today: today() });
+
+export async function aircraftRegister(fd: FormData) {
+  await run(fd, "create", "aircraft.register", (db, c) => {
+    const input = { assetId: str(fd, "assetId"), model: str(fd, "model"), base: str(fd, "base"), airframeHours: str(fd, "hours") || "0", nextInspection: str(fd, "nextInspection"), certificateExpiry: str(fd, "certificateExpiry") };
+    const ac = fleetCtx(db, c);
+    if (!claim(db, c)) return { object: input.assetId, msg: `${input.assetId.toUpperCase()} is already registered` };
+    const a = newAircraft(input, { ...ac, id: uid("ac") });
+    if (typeof a === "string") throw new RuleError(a);
+    (db.aircraft ??= []).push(a);
+    return { object: a.assetId, msg: `${a.assetId} registered`, detail: `${a.modelRevisionId} at ${a.base}`, to: `/org/${c.slug}/aircraft?edit=${a.assetId}` };
+  });
+}
+
+export async function aircraftEdit(fd: FormData) {
+  await run(fd, "update", "aircraft.edit", (db, c) => {
+    const a = findInFleet(db, c.tenantId, str(fd, "assetId"));
+    if (!a) throw new RuleError("Not found");
+    const next = editAircraft(a, { base: str(fd, "base"), airframeHours: str(fd, "hours"), nextInspection: str(fd, "nextInspection"), certificateExpiry: str(fd, "certificateExpiry"), status: str(fd, "status") }, today());
+    if (typeof next === "string") throw new RuleError(next);
+    const changed = (["base", "airframeHours", "nextInspection", "certificateExpiry", "status"] as const).filter((k) => a[k] !== next[k]);
+    Object.assign(a, next);
+    return { object: a.assetId, msg: changed.length ? `${a.assetId} updated` : "No changes to save", detail: changed.join(", ") || "no change" };
+  });
+}
+
+export async function aircraftImport(fd: FormData) {
+  await run(fd, "create", "aircraft.import", (db, c) => {
+    const ac = fleetCtx(db, c);
+    if (!claim(db, c)) return { object: "CSV", msg: "That import was already applied" };
+    const r = parseFleetCsv(str(fd, "csv"), { ...ac, id: () => uid("ac") });
+    if (!r.ok) throw new RuleError(r.error);
+    (db.aircraft ??= []).push(...r.add);
+    const msg = r.add.length ? `Imported ${r.add.length} aircraft${r.skipped.length ? `; skipped ${r.skipped.length} already registered` : ""}` : `Nothing new: ${r.skipped.length === 1 ? `${r.skipped[0]} is` : `all ${r.skipped.length} aircraft are`} already registered`;
+    return { object: `${r.add.length} aircraft`, msg, detail: [...r.add.map((a) => a.assetId), ...r.skipped.map((x) => `${x} (skipped)`)].join(" ") };
+  });
+}
+
+/* ---------------- Study-area comparisons ---------------- */
+export async function comparisonSave(fd: FormData) {
+  await run(fd, "create", "comparison.save", (db, c) => {
+    const area = studyAreasFor(c.tenantId).find((x) => x.id === str(fd, "area"));
+    if (!area) throw new RuleError("Not found");
+    const from = str(fd, "from"), to = str(fd, "to");
+    if (!area.acquisitions.includes(from) || !area.acquisitions.includes(to)) throw new RuleError("Choose two acquisitions of this study area.");
+    if (from === to) throw new RuleError("Choose two different acquisitions to compare.");
+    if (!claim(db, c)) return { object: area.code, msg: "Comparison already saved" };
+    const elev = Number(str(fd, "elev")), slope = Number(str(fd, "slope"));
+    (db.comparisons ??= []).unshift({
+      id: uid("cmp"), tenantId: c.tenantId, areaId: area.id, areaCode: area.code, from, to, point: area.center,
+      elevationM: Number.isFinite(elev) ? elev : 0, slopeDeg: Number.isFinite(slope) ? slope : 0, note: str(fd, "note").slice(0, 280), by: c.user.id, at: new Date().toISOString(),
+    });
+    return { object: area.code, msg: `Comparison saved: ${area.code} ${from} vs ${to}`, detail: `${from} vs ${to}` };
   });
 }

@@ -1,9 +1,10 @@
-import { aircraftFor, modelFor, px210Components } from "@parallax/fixtures";
+import { modelFor, px210Components } from "@parallax/fixtures";
+import { fleetOf } from "./fleet";
 import type { AircraftFact } from "./evidence";
 import type { AssistantScope, Db } from "./types";
 
-export const fleetFacts = (tenantId: string): AircraftFact[] =>
-  aircraftFor(tenantId).map((a) => ({ assetId: a.assetId, statusLabel: a.statusLabel, airframeHours: a.airframeHours, base: a.base, nextInspection: a.nextInspection, certificateExpiry: a.certificateExpiry, model: modelFor(a)?.family }));
+export const fleetFacts = (db: Pick<Db, "aircraft">, tenantId: string): AircraftFact[] =>
+  fleetOf(db, tenantId).map((a) => ({ assetId: a.assetId, statusLabel: a.statusLabel, airframeHours: a.airframeHours, base: a.base, nextInspection: a.nextInspection, certificateExpiry: a.certificateExpiry, model: modelFor(a)?.family }));
 
 const flatComponents = px210Components.flatMap((c) => [c, ...(c.children ?? [])]);
 
@@ -11,7 +12,7 @@ const flatComponents = px210Components.flatMap((c) => [c, ...(c.children ?? [])]
 export function cleanScope(raw: Record<string, string | undefined>, db: Db, tenantId: string): { scope: AssistantScope; label: string; chips: string[] } {
   const scope: AssistantScope = {};
   const chips: string[] = [];
-  const asset = aircraftFor(tenantId).find((a) => a.assetId === raw.asset);
+  const asset = fleetOf(db, tenantId).find((a) => a.assetId === raw.asset);
   if (asset) { scope.asset = asset.assetId; chips.push(`Aircraft ${asset.assetId}`); }
   const comp = flatComponents.find((c) => c.id === raw.component);
   if (comp && asset) { scope.component = comp.id; chips.push(`Component ${comp.name}`); }

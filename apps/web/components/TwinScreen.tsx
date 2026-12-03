@@ -63,7 +63,7 @@ export function TwinScreen({ org, aircraft: a }: { org: Organization; aircraft: 
 
   return (
     <div className="twin">
-      <TopBar leading={<Button iconOnly icon="menu" label="Open navigation" className="topbar__menu" />}>
+      <TopBar leading={<Link href={`/org/${org.slug}/aircraft`} className="px-btn px-btn--icon topbar__menu" aria-label="Back to the aircraft registry" title="Back to the aircraft registry"><Icon name="fleet" size={20} /></Link>}>
         <TopBarItem icon="locate" label="Aircraft" value={a.assetId} />
         <TopBarItem icon="clock" label="UTC time"><UtcClock /></TopBarItem>
         <TopBarItem label="Document set"><Chip tone="success" icon="play">{model?.revision} approved</Chip></TopBarItem>

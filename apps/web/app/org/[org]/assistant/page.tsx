@@ -106,7 +106,7 @@ export default async function Assistant({ params, searchParams }: { params: Prom
   const qs = scopeQuery(scope);
   const base = `/org/${ctx.org.slug}/assistant`;
   const back = qs ? `${base}?${qs}` : base;
-  const corpus = buildCorpus(ctx.db, ctx.user, fleetFacts(ctx.org.id), ctx.org.slug);
+  const corpus = buildCorpus(ctx.db, ctx.user, fleetFacts(ctx.db, ctx.org.id), ctx.org.slug);
   const shown = ctx.db.answers?.map((a) => visibleAnswer(a, ctx.user, corpus)) ?? [];
   const current = shown.find((a) => a.id === one(sp.a));
   const keyed = modelConfigured();

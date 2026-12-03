@@ -29,7 +29,7 @@
   backdrop-filter: blur(18px) saturate(1.1);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-panel);
-  padding: 14px 14px 12px;
+  padding: 12px 12px 10px;
   box-shadow: var(--shadow-raised);
   overflow: hidden;
   isolation: isolate;
@@ -102,7 +102,7 @@
   text-transform: uppercase; letter-spacing: .03em; font-size: var(--text-14);
 }
 .px-btn--tile:hover { background: var(--surface-interactive); }
-.px-btn--icon { width: 44px; height: 44px; padding: 0; border-radius: 8px; background: rgba(60, 60, 62, .6); border-color: var(--border-subtle); color: var(--text-secondary); }
+.px-btn--icon { width: 36px; height: 36px; padding: 0; border-radius: 8px; background: rgba(60, 60, 62, .6); border-color: var(--border-subtle); color: var(--text-secondary); }
 .px-btn--icon:hover { background: var(--surface-interactive); color: var(--text-primary); }
 .px-btn[aria-disabled="true"], .px-btn:disabled { opacity: .45; cursor: not-allowed; }
 
@@ -169,11 +169,11 @@
 .px-compass__dir { font-size: 10px; fill: var(--text-secondary); font-weight: 600; font-family: var(--font-ui); }
 
 /* ---------- Top bar ---------- */
-.px-topitem { display: flex; align-items: center; gap: 12px; padding: 0 24px; min-height: 40px; border-left: 1px solid rgba(255, 255, 255, .14); color: var(--text-muted); }
+.px-topitem { display: flex; align-items: center; gap: 8px; padding: 0 14px; min-height: 32px; border-left: 1px solid rgba(255, 255, 255, .14); color: var(--text-muted); }
 .px-topitem:first-child { border-left: 0; padding-left: 0; }
 .px-topitem dl { margin: 0; display: grid; gap: 2px; }
 .px-topitem dt { font-size: var(--text-11); letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
-.px-topitem dd { margin: 0; font-size: 15px; font-weight: 500; color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.px-topitem dd { margin: 0; font-size: var(--text-14); font-weight: 500; color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* ---------- KPI ---------- */
 .px-kpi {
@@ -188,19 +188,19 @@
 
 /* ---------- Health tiles ---------- */
 .px-health {
-  display: grid; justify-items: start; gap: 2px; padding: 12px 12px 10px; border-radius: 8px; border: 0;
+  display: grid; justify-items: start; gap: 2px; padding: 8px 8px 8px; border-radius: 8px; border: 0;
   background: var(--surface-raised); color: inherit; font: inherit; text-align: left; cursor: pointer;
   transition: background var(--dur-press);
 }
 .px-health:hover { background: var(--surface-interactive); }
-.px-health .px-dot { margin: 4px 0 14px 4px; width: 7px; height: 7px; }
+.px-health .px-dot { margin: 2px 0 8px 2px; width: 7px; height: 7px; }
 .px-health__label { font-size: var(--text-14); color: var(--text-secondary); }
 .px-health__value { font-size: var(--text-16); font-weight: 500; font-variant-numeric: tabular-nums; }
 
 /* ---------- Row tiles ---------- */
 .px-table { width: 100%; border-collapse: separate; border-spacing: 0 6px; margin: -6px 0; font-size: var(--text-14); }
-.px-table thead th { font-size: var(--text-11); letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); font-weight: 500; text-align: left; padding: 0 12px; }
-.px-row > * { height: 42px; padding: 0 12px; background: var(--surface-raised); text-align: left; font-weight: 400; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.px-table thead th { font-size: var(--text-11); letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); font-weight: 500; text-align: left; padding: 0 8px; }
+.px-row > * { height: 34px; padding: 0 8px; background: var(--surface-raised); text-align: left; font-weight: 400; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .px-row > :first-child { border-radius: 6px 0 0 6px; }
 .px-row > :last-child { border-radius: 0 6px 6px 0; }
 .px-row:hover > * { background: var(--surface-interactive); }

@@ -1,6 +1,7 @@
 import "server-only";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { aircraft as fixtureFleet } from "@parallax/fixtures";
 import { seed } from "./seed";
 import type { Db } from "./types";
 
@@ -18,8 +19,11 @@ async function load(): Promise<Db> {
   if (cache) return cache;
   try {
     cache = JSON.parse(await readFile(file, "utf8")) as Db;
+    // Stores written before the registry existed (ADR 0007) start from the fixture fleet.
+    cache.aircraft ??= structuredClone(fixtureFleet);
+    cache.comparisons ??= [];
   } catch {
-    cache = seed();
+    cache = seeded();
     await persist(cache);
   }
   return cache;
@@ -49,8 +53,11 @@ export function mutate<T>(fn: (db: Db) => T): Promise<T> {
   return run;
 }
 
+/** Seed plus the fixture fleet as the starting registry (ADR 0007). */
+const seeded = (): Db => ({ ...seed(), aircraft: structuredClone(fixtureFleet) });
+
 export async function resetStore() {
-  cache = seed();
+  cache = seeded();
   await persist(cache);
 }
 

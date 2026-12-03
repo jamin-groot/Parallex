@@ -9,7 +9,7 @@ import { OpsConsole } from "@/components/OpsConsole";
 export default async function OperationsPage({ params, searchParams }: { params: Promise<{ org: string }>; searchParams: SearchParams }) {
   const ctx = await pageCtx(params);
   const sp = await searchParams;
-  const blocks = dispatchBlocks(ctx.org.id);
+  const blocks = dispatchBlocks(ctx.db, ctx.org.id);
   const hasScenario = MISSIONS.some((m) => !blocks[m.id]?.startsWith("Aircraft is not registered"));
   const t0 = Math.max(0, Math.min(SCENARIO_END_S, Number(one(sp.t) ?? 0) || 0));
   if (!hasScenario) {

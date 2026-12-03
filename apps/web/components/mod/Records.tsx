@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Chip, Icon, KeyValueRow, KpiTile, Panel, StatusDot } from "@parallax/ui";
-import { aircraftFor } from "@parallax/fixtures";
 import { Denied, Field, Flash, Hidden, ModuleHeader, label, statusTone } from "./Module";
 import { actionAdd, actionComplete, commentAdd, recordCreate, recordDecide, recordEdit } from "@/lib/actions";
 import { isOverdue } from "@/lib/domain";
+import { fleetOf } from "@/lib/fleet";
 import { fmtDate, fmtTime, type PageCtx } from "@/lib/page";
 import { one } from "@/lib/flash";
 import type { RecordStatus } from "@/lib/types";
@@ -22,7 +22,7 @@ export function RecordList({ ctx, section, sp }: { ctx: PageCtx; section: Sectio
   const overdue = all.filter((r) => isOverdue(r, now)).length;
   const openActions = all.flatMap((r) => r.actions).filter((a) => !a.done).length;
   const back = status === "all" ? base : `${base}?status=${status}`;
-  const fleet = aircraftFor(ctx.org.id);
+  const fleet = fleetOf(ctx.db, ctx.org.id).filter((a) => a.status !== "retired");
   return (
     <div className="mod">
       <ModuleHeader ctx={ctx} icon={section === "safety" ? "safety" : "maintenance"} title={section === "safety" ? "Safety" : "Maintenance"} back={back}

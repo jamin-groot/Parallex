@@ -68,8 +68,27 @@ export interface Db {
   answers?: SavedAnswer[];
   /** Operator responses in the simulated operations scenario (ADR 0004). */
   ops?: import("./ops").OpsCommand[];
+  /** Aircraft registry (ADR 0007). Seeded from the fictional fixture fleet. */
+  aircraft?: Aircraft[];
+  /** Saved study-area comparisons from the map preview. */
+  comparisons?: Comparison[];
   /** Idempotency keys of applied create requests (retry-safe forms). */
   idem?: string[];
+}
+
+/** Registry aircraft. Same shape as the fixture `Aircraft` (packages/fixtures), declared here so tests compile without the package. */
+export type Tone = "success" | "alert" | "info" | "neutral" | "caution";
+export type LifecycleStatus = "draft" | "active" | "inactive" | "retired" | "archived";
+export interface Aircraft {
+  id: string; assetId: string; modelRevisionId: string; tenantId: string; status: LifecycleStatus;
+  statusLabel: string; tone: Tone; airframeHours: number; base: string;
+  nextInspection: string; certificateExpiry: string; recordCompleteness: number; docCoverage: number;
+}
+export interface ModelRevision { id: string; family: string; revision: string; category: "fixed-wing" | "multirotor" | "vtol"; title: string }
+
+export interface Comparison {
+  id: string; tenantId: string; areaId: string; areaCode: string; from: string; to: string; point: [number, number];
+  elevationM: number; slopeDeg: number; note: string; by: string; at: string;
 }
 
 /* ---------- Assistant (P11) ---------- */

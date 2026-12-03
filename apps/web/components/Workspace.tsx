@@ -7,9 +7,13 @@ import {
   AssetCard, Button, Chip, Compass, HealthTile, Icon, LegendToggle, Panel, RowTile, SegmentedControl, StatusDot,
 } from "@parallax/ui";
 import {
-  activity, aircraftFor, comparisonLinks, modelFor, recordHealth, studyAreasFor, type Aircraft, type Organization,
+  activity, comparisonLinks, modelFor, recordHealth, studyAreasFor, type Aircraft, type Organization,
 } from "@parallax/fixtures";
+import { comparisonSave } from "@/lib/actions";
+import type { Comparison } from "@/lib/types";
+import { usePointTerrain } from "./usePointTerrain";
 import { AircraftArt } from "./Art";
+import { useNarrow } from "./useNarrow";
 import { TopBar, TopBarItem, UtcClock } from "./Shell";
 import { WorkspaceMap, type LayerVisibility, type MapHandle, type Viewport } from "./WorkspaceMap";
 
@@ -19,11 +23,14 @@ const HOME = { center: [-117.7845, 33.5448] as [number, number], zoom: 15.4 };
 const fmtTime = (iso: string) => iso.slice(11, 19);
 const fmtDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
 
-export function Workspace({ org }: { org: Organization }) {
+/** What the server resolved for this member: the tenant's registry, saved comparisons and whether they may save one. */
+export interface WorkspaceData { fleet: Aircraft[]; comparisons: Array<Comparison & { byName: string }>; canSave: boolean; flash?: { ok?: string; error?: string } }
+
+export function Workspace({ org, data }: { org: Organization; data: WorkspaceData }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const fleet = useMemo(() => aircraftFor(org.id), [org.id]);
+  const fleet = data.fleet;
   const areas = useMemo(() => studyAreasFor(org.id), [org.id]);
 
   const selectedAsset = params.get("aircraft") ?? fleet[0]?.assetId ?? "";
@@ -32,6 +39,8 @@ export function Workspace({ org }: { org: Organization }) {
   const setParam = useCallback(
     (patch: Record<string, string | null>) => {
       const next = new URLSearchParams(params.toString());
+      next.delete("ok");
+      next.delete("error");
       for (const [k, v] of Object.entries(patch)) {
         if (v === null) next.delete(k);
         else next.set(k, v);
@@ -48,6 +57,7 @@ export function Workspace({ org }: { org: Organization }) {
   const [basemapError, setBasemapError] = useState<string | null>(null);
   const [vis, setVis] = useState<LayerVisibility>({ areas: true, links: true, coverage: true, labels: true });
   const map = useRef<MapHandle | null>(null);
+  const narrow = useNarrow();
 
   const selected = fleet.find((a) => a.assetId === selectedAsset) ?? fleet[0];
   const area = areas.find((a) => a.id === selectedArea);
@@ -65,7 +75,7 @@ export function Workspace({ org }: { org: Organization }) {
         selectedArea={selectedArea}
         visibility={vis}
         home={HOME}
-        padding={{ top: 100, left: 470, right: previewOpen ? 560 : 40, bottom: 40 }}
+        padding={narrow ? { top: 50, left: 40, right: 60, bottom: 30 } : { top: 80, left: 406, right: previewOpen ? 520 : 40, bottom: 40 }}
         onSelectArea={(id) => setParam({ area: id })}
         onOpenArea={(id) => setParam({ area: id, preview: null })}
         onViewport={setVp}
@@ -100,7 +110,7 @@ export function Workspace({ org }: { org: Organization }) {
             </label>
           }
         >
-          <table className="px-table">
+          <table className="px-table fleet-table">
             <caption className="px-sr-only">Fleet aircraft, {visibleFleet.length} shown</caption>
             <thead className="px-sr-only">
               <tr><th>Aircraft</th><th>Revision</th><th>Airframe hours</th><th>Status</th></tr>
@@ -199,7 +209,10 @@ export function Workspace({ org }: { org: Organization }) {
         </div>
       </div>
 
-      {previewOpen && area && <AcquisitionPreview area={area} bearing={vp.bearing} onClose={() => setParam({ preview: "0" })} />}
+      {previewOpen && area && (
+        <AcquisitionPreview key={area.id} area={area} bearing={vp.bearing} onClose={() => setParam({ preview: "0" })}
+          org={org.slug} back={`${pathname}?${params.toString()}`} canSave={data.canSave} saved={data.comparisons.filter((c) => c.areaId === area.id)} flash={data.flash} />
+      )}
 
       {basemapError && (
         <div className="ws__notice" role="status">
@@ -278,7 +291,10 @@ function SelectedAircraft({ a, fleet, org, onChange }: { a: Aircraft; fleet: Air
   );
 }
 
-function AcquisitionPreview({ area, bearing, onClose }: { area: NonNullable<ReturnType<typeof studyAreasFor>[number]>; bearing: number; onClose: () => void }) {
+function AcquisitionPreview({ area, bearing, onClose, org, back, canSave, saved, flash }: {
+  area: NonNullable<ReturnType<typeof studyAreasFor>[number]>; bearing: number; onClose: () => void;
+  org: string; back: string; canSave: boolean; saved: WorkspaceData["comparisons"]; flash?: WorkspaceData["flash"];
+}) {
   // 3×3 USGS tile mosaic at z16 around the study-area center (public-domain imagery).
   const z = 16;
   const n = 2 ** z;
@@ -286,9 +302,16 @@ function AcquisitionPreview({ area, bearing, onClose }: { area: NonNullable<Retu
   const xt = ((lon + 180) / 360) * n;
   const yt = ((1 - Math.log(Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180)) / Math.PI) / 2) * n;
   const tx = Math.floor(xt), ty = Math.floor(yt);
-  const elevTicks = [55, 50, 45, 40, 35, 30, 25, 20, 15];
-  const slopeTicks = [14, 13, 12, 11, 10, 9, 8, 7, 6];
-  const elev = 34.3, slope = 9.8;
+  const terrain = usePointTerrain(area.center);
+  const ready = terrain.state === "ready" ? terrain : null;
+  const elev = ready ? ready.elevationM : null, slope = ready ? ready.slopeDeg : null;
+  const e0 = Math.round((elev ?? 35) / 5) * 5, s0 = Math.round(slope ?? 10);
+  const elevTicks = Array.from({ length: 9 }, (_, i) => e0 + 20 - i * 5);
+  const slopeTicks = Array.from({ length: 9 }, (_, i) => Math.max(0, s0 + 4 - i));
+  const acq = area.acquisitions;
+  const [from, setFrom] = useState(acq[0] ?? "");
+  const [to, setTo] = useState(acq[acq.length - 1] ?? "");
+  const [idem] = useState(() => crypto.randomUUID());
   return (
     <section className="preview" aria-labelledby="preview-title">
       <header className="preview__head">
@@ -312,22 +335,48 @@ function AcquisitionPreview({ area, bearing, onClose }: { area: NonNullable<Retu
         </svg>
         <div className="tape tape--left" aria-hidden="true">
           {elevTicks.map((t) => <span key={t}>{t.toFixed(1)} –</span>)}
-          <div className="tape__read"><small>ELEV<br />(m)</small><b>{elev}</b><Icon name="play" size={10} style={{ transform: "scaleX(-1)" }} /></div>
+          <div className="tape__read"><small>ELEV<br />(m)</small><b>{elev ?? "…"}</b><Icon name="play" size={10} style={{ transform: "scaleX(-1)" }} /></div>
         </div>
         <div className="tape tape--right" aria-hidden="true">
           {slopeTicks.map((t) => <span key={t}>– {t}</span>)}
-          <div className="tape__read"><Icon name="play" size={10} /><b>{slope}</b><small>SLOPE<br />(°)</small></div>
+          <div className="tape__read"><Icon name="play" size={10} /><b>{slope ?? "…"}</b><small>SLOPE<br />(°)</small></div>
         </div>
         <span className="preview__cross" aria-hidden="true" />
       </div>
       <footer className="preview__foot">
         <dl>
           <div><dt>Source</dt><dd>USGS The National Map imagery</dd></div>
-          <div><dt>Point value</dt><dd>{elev} m elevation · {slope}° slope <em>(fixture)</em></dd></div>
+          <div><dt>Point value</dt><dd>{ready ? `${ready.elevationM} m elevation · ${ready.slopeDeg}° slope` : terrain.state === "error" ? <em>Elevation tile unavailable</em> : "Reading elevation…"}</dd></div>
+          <div><dt>Elevation</dt><dd>AWS Terrain Tiles (public), z15</dd></div>
           <div><dt>Acquisitions</dt><dd>{area.acquisitions.join(" · ")}</dd></div>
         </dl>
-        <Button variant="secondary" icon="survey" aria-disabled="true" title="Historical comparison arrives in increment 3">Save comparison</Button>
       </footer>
+      <form action={comparisonSave} className="preview__save">
+        <input type="hidden" name="org" value={org} />
+        <input type="hidden" name="back" value={back} />
+        <input type="hidden" name="idem" value={idem} />
+        <input type="hidden" name="area" value={area.id} />
+        <input type="hidden" name="elev" value={elev ?? ""} />
+        <input type="hidden" name="slope" value={slope ?? ""} />
+        <label>Compare <select name="from" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="Earlier acquisition">{acq.map((x) => <option key={x}>{x}</option>)}</select></label>
+        <label>with <select name="to" value={to} onChange={(e) => setTo(e.target.value)} aria-label="Later acquisition">{acq.map((x) => <option key={x}>{x}</option>)}</select></label>
+        <input name="note" placeholder="Note (optional)" maxLength={280} aria-label="Comparison note" />
+        <button className="px-btn px-btn--secondary" type="submit" disabled={!canSave || from === to || !ready}
+          title={!canSave ? "Your role can't save comparisons" : from === to ? "Choose two different acquisitions" : !ready ? "Waiting for the elevation reading" : undefined}>
+          <Icon name="survey" size={16} />Save comparison
+        </button>
+      </form>
+      {flash && (flash.ok || flash.error) && <p className={`preview__flash ${flash.error ? "tone-alert" : "tone-success"}`} role={flash.error ? "alert" : "status"}>{flash.error ?? flash.ok}</p>}
+      {saved.length > 0 && (
+        <details className="preview__saved">
+          <summary>{saved.length} saved comparison{saved.length > 1 ? "s" : ""} for {area.code}</summary>
+          <ul>
+            {saved.map((c) => (
+              <li key={c.id}><b>{c.from} vs {c.to}</b> · {c.elevationM} m, {c.slopeDeg}° · {c.byName}, {c.at.slice(0, 10)}{c.note && <> · <i>{c.note}</i></>}</li>
+            ))}
+          </ul>
+        </details>
+      )}
     </section>
   );
 }

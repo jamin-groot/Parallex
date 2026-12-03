@@ -9,6 +9,8 @@ The two PRDs link to each other by file name, so keep them together in `docs/`.
 
 All modules are routed: Map, Operations, Aircraft, Surveys, Engineering, Maintenance, Safety, Analytics, Reports, Assistant and Admin.
 
+**Aircraft** is a working registry: register, edit and import from CSV, with status derived from inspection and certificate dates. The registry feeds every other module ([ADR 0007](docs/decisions/0007-registry-and-placeholders.md)). On the **Map**, the study-area preview saves comparisons with the point's real elevation and slope. The layout works from phone to wide desktop ([ADR 0006](docs/decisions/0006-compact-density.md)).
+
 **Operations** is a simulated live console for the organization's own fleet. Flights follow their planned routes, and the console predicts separation conflicts, restricted-airspace entries and low batteries up to 60 s ahead. Operators respond with hold, reroute or return to base, and each response is audited. No real aircraft is involved. The **3D** switch shows the same scene in 3D, with flights at altitude. With no key it uses USGS imagery on public elevation data. Set `GOOGLE_MAPS_API_KEY` to use Google Photorealistic 3D Tiles instead ([ADR 0005](docs/decisions/0005-3d-operations-view.md)). See [ADR 0004](docs/decisions/0004-simulated-operations.md).
 
 The assistant answers only from approved sources the member can open and cites each one. Without a key it quotes sources directly. Set `ANTHROPIC_API_KEY` on the server to have `claude-opus-5-5` write the answers. This sends the member's permitted passages to Anthropic. See [ADR 0003](docs/decisions/0003-assistant-grounding-and-safety.md).

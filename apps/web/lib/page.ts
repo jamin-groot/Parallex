@@ -19,6 +19,7 @@ export async function pageCtx(params: Promise<{ org: string }>) {
     records: db.records.filter((x) => x.tenantId === t), projects: db.projects.filter((x) => x.tenantId === t), datasets: db.datasets.filter((x) => x.tenantId === t),
     imports: db.imports.filter((x) => x.tenantId === t), measurements: db.measurements.filter((x) => x.tenantId === t), reports: db.reports.filter((x) => x.tenantId === t),
     apiKeys: db.apiKeys.filter((x) => x.tenantId === t), answers: (db.answers ?? []).filter((x) => x.tenantId === t && x.userId === user.id), audit: db.audit.filter((x) => x.tenantId === t), ops: (db.ops ?? []).filter((x) => x.tenantId === t),
+    aircraft: (db.aircraft ?? []).filter((x) => x.tenantId === t), comparisons: (db.comparisons ?? []).filter((x) => x.tenantId === t),
   };
   const nameOf = (id: string) => scoped.users.find((u) => u.id === id)?.name ?? "Former member";
   return { org, now: Date.now(), db: scoped, user, can: (p: Privilege) => can(user, p), nameOf, idem: () => randomUUID() };

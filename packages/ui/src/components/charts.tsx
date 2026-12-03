@@ -7,7 +7,9 @@ import { useId, type ReactNode } from "react";
 
 function SrTable({ caption, head, rows }: { caption: string; head: string[]; rows: Array<Array<string | number>> }) {
   return (
-    <table className="px-sr-only">
+    // Wrapped: a table ignores width: 1px, so hiding the table itself still widens the page.
+    <div className="px-sr-only">
+    <table>
       <caption>{caption}</caption>
       <thead>
         <tr>{head.map((h) => <th key={h} scope="col">{h}</th>)}</tr>
@@ -18,6 +20,7 @@ function SrTable({ caption, head, rows }: { caption: string; head: string[]; row
         ))}
       </tbody>
     </table>
+    </div>
   );
 }
 
